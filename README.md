@@ -11,7 +11,7 @@ got done, what waits on you and how much of your weekly Claude usage is left.
 It is a [Claude Code plugin](https://docs.claude.com/en/docs/claude-code/plugins) in a plugin marketplace. The engine
 is generic: your company's rules, briefs and data stay in **your own repo**, never in this one.
 
-- Plugin: `agent-team` · version **1.0.3** · marketplace name: `volution`
+- Plugin: `agent-team` · version **1.0.4** · license **MIT** · marketplace name: `volution`
 - Made by [Volution Technology](https://volutiontechnology.com), who run their own company with it every day.
 
 ---
@@ -191,6 +191,7 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
 
 ## Changes
 
+- **1.0.4** (5 Dec 2026): MIT license.
 - **1.0.3** (5 Dec 2026): public repo; full README; `install.sh` links the real engine folder (running it through
   the `~/.config/agent-team/engine` link used to make that link point at itself and stop the clock).
 - **1.0.2**: the progress page reads settings through `env.sh` when run by hand.
@@ -199,5 +200,4 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
 
 ## License
 
-No license chosen yet: the code is public to read, but all rights are reserved by Volution Technology until a license
-file is added.
+[MIT](LICENSE): free to use, change and share, including commercially. Keep the copyright notice; no warranty.

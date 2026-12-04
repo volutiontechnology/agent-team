@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "volution",
+  "owner": { "name": "Volution Technology" },
+  "metadata": { "description": "Volution Technology's Claude Code plugins." },
+  "plugins": [
+    {
+      "name": "agent-team",
+      "source": "./plugins/agent-team",
+      "description": "An AI company team that runs itself: a free clock starts fresh headless Claude runs (inbox triage, a lead that dispatches, morning summary, non-stop work paced to the weekly usage pool), six specialist agents, GitHub issues as the task board, and a phone progress page.",
+      "category": "productivity",
+      "keywords": ["agents", "automation", "team", "headless", "scheduler", "budget"]
+    }
+  ]
+}

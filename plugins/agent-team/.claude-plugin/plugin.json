@@ -1,0 +1,8 @@
+{
+  "name": "agent-team",
+  "version": "1.0.3",
+  "description": "An AI company team that runs itself: clock, runner, lead/inbox/morning runs, six specialist agents (sales, buyer-reply, maintenance, builder, seo, research), weekly usage pacing and a progress page. Company rules live in your own settings folder (see engine/example).",
+  "author": { "name": "Volution Technology" },
+  "license": "UNLICENSED",
+  "keywords": ["agents", "automation", "team", "headless", "scheduler", "budget"]
+}

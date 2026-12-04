@@ -11,7 +11,7 @@ got done, what waits on you and how much of your weekly Claude usage is left.
 It is a [Claude Code plugin](https://docs.claude.com/en/docs/claude-code/plugins) in a plugin marketplace. The engine
 is generic: your company's rules, briefs and data stay in **your own repo**, never in this one.
 
-- Plugin: `agent-team` · version **1.0.4** · license **MIT** · marketplace name: `volution`
+- Plugin: `agent-team` · version **1.1.0** · license **MIT** · marketplace name: `volution`
 - Made by [Volution Technology](https://volutiontechnology.com), who run their own company with it every day.
 
 ---
@@ -25,9 +25,9 @@ is generic: your company's rules, briefs and data stay in **your own repo**, nev
 | **lead** run | The dispatcher: reads the trigger, pending items and your open issues, picks up to 3 tasks and gives each to one specialist. | Yes (Sonnet) |
 | **morning** run | A daily summary for the owner. | Yes (Sonnet) |
 | **Slots** | Fixed daily lead runs, e.g. 10:00 "sell", 18:00 "keep-running", 23:00 "build". | Yes |
-| **Work mode** | Non-stop: whenever no lead run is active and your week's usage is under an even pace line, the next lead run starts. Your weekly pool lasts the full 7 days. | Yes, paced |
+| **Work mode** | Non-stop: whenever no lead run is active and the budget check says yes, the next lead run starts. Your weekly pool lasts the full 7 days. | Yes, paced |
 | **Specialists** | Six agents: `agent-team:sales`, `buyer-reply`, `maintenance`, `builder`, `seo`, `research`. Each reads your company notes for its role first. | Yes |
-| **Budget pacing** | `engine/budget.py` adds up all Claude Code use on this Mac since your weekly reset (from Claude Code's local session files) and says "under pace" or "wait". | No |
+| **Budget pacing** | `engine/budget.py` adds up all Claude Code use on this Mac since your weekly reset (from Claude Code's local session files). A work run may start if usage is under an even pace line, **or** if the speed of the last few hours (chats and team runs together) still makes the pool last until the reset with a reserve to spare. Expensive chats early in the week don't stop cheap team runs for days; a busy chat right now does pause them. | No |
 | **Progress page** | `engine/dashboard.py` builds one phone-friendly HTML page: done today, needs you, open tasks, deadlines, 7-day chart, usage meter. Can publish it anywhere you like. | No |
 | **Status** | `engine/status.sh` prints the same in the terminal. | No |
 
@@ -45,7 +45,7 @@ ops/team/
   roles/<role>.md  your notes per role: which files to read, caps, accounts, what needs you
   prompts/         optional: your own lead.md / inbox.md / morning.md (else the engine's defaults are used)
   RUN_CAP          max lead + morning runs a day (work-mode runs are paced by usage instead)
-  BUDGET.json      your weekly reset time and pool size (set by `budget.py calibrate`)
+  BUDGET.json      weekly reset time (anchor_utc), pool size (set by `budget.py calibrate`), max_pct, reserve, rate_hours
   PAUSED           create this file to stop every run
 ```
 
@@ -137,6 +137,11 @@ bash ~/.config/agent-team/engine/status.sh
 | `DASH_EXTRA` | Optional Python file with `CSS`, `business_card(now)` and `products_card(worklog_rows, now)` for your own page sections. |
 | `DASH_PUBLISH` | Optional command that gets the page file as its last argument and publishes it. |
 
+`BUDGET.json` (in your settings folder): `anchor_utc` (any past moment of your weekly reset), `capacity_units`
+(set by calibrate), `max_pct` (stop line, default 0.95), `lead` (head start of the pace line, 0.02), `reserve` (pool
+kept free below max_pct for chats and urgent runs when going by burn rate, 0.05), `rate_hours` (how many recent hours
+set the burn rate, 6).
+
 ## Make it yours
 
 - **Your own run types:** add `prompts/<job>.md` in your settings folder and start it with `run.sh <job>` (from
@@ -183,14 +188,17 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
 - **Nothing runs:** `bash ~/.config/agent-team/engine/status.sh`. If the clock is not running, run `install.sh`
   again and allow Documents access if macOS asks. Check `ls ~/.config/agent-team/engine/` lists the engine files.
 - **"Operation not permitted"** in logs: macOS privacy. The clock app needs access to the folder your repo is in.
-- **Work runs never start:** `budget.py status`. "at pace" means the week is ahead of the even line; they resume as
-  time passes or after the weekly reset. Recalibrate if the percent differs from the Claude app.
+- **Work runs never start:** `budget.py status`. It shows the pace line and the burn rate. "wait" means both the
+  even line and the current speed say the pool would not last; they resume as time passes, when busy chats calm down,
+  or after the weekly reset. Recalibrate if the percent differs from the Claude app.
 - **A run failed:** a `PROBLEM:` line lands in `pending.txt` and the next lead run sees it; the log is in `LOG_DIR`.
 - **Editing a running script:** write a new file and `mv` it over the old one. bash reads scripts as it runs and an
   in-place edit can break a running clock.
 
 ## Changes
 
+- **1.1.0** (5 Dec 2026): budget check also says yes when the recent burn rate lasts to the reset (`reserve`,
+  `rate_hours` in BUDGET.json); status shows the burn rate.
 - **1.0.4** (5 Dec 2026): MIT license.
 - **1.0.3** (5 Dec 2026): public repo; full README; `install.sh` links the real engine folder (running it through
   the `~/.config/agent-team/engine` link used to make that link point at itself and stop the clock).

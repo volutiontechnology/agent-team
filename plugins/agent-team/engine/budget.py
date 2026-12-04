@@ -15,7 +15,15 @@ and decides whether a work-mode run may start. Two ways to say yes:
   budget.py calibrate <pct>    the app's "Weekly · all models" percent right now -> sets the week's capacity
 Settings: $AGENT_TEAM_DIR/BUDGET.json (capacity_units, anchor_utc, lead, max_pct, reserve, rate_hours); cache in $LOG_DIR.
 """
-import datetime as dt, glob, json, os, sys, time
+import datetime as dt, glob, json, os, subprocess, sys, time
+
+if not os.environ.get("AGENT_TEAM_DIR"):   # run by hand: load team.conf through env.sh
+    _out = subprocess.run(["bash", "-c", f'. "{os.path.dirname(os.path.abspath(__file__))}/env.sh" >/dev/null && env -0'],
+                          capture_output=True, text=True).stdout
+    for _item in _out.split("\0"):
+        _k, _, _v = _item.partition("=")
+        if _k and _k.isidentifier():
+            os.environ.setdefault(_k, _v)
 
 TD = os.environ.get("AGENT_TEAM_DIR") or os.path.dirname(os.path.abspath(__file__))
 CFG = os.path.join(TD, "BUDGET.json")

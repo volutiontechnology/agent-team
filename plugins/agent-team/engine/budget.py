@@ -106,7 +106,7 @@ def used_units(start):
         files[f] = ent
         total += ent["units"]
     cache["recent"] = recent
-    tmp = CACHE + ".tmp"
+    tmp = f"{CACHE}.{os.getpid()}.tmp"   # unique: two checks may run at the same moment
     json.dump(cache, open(tmp, "w"))
     os.replace(tmp, CACHE)
     return total, recent

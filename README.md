@@ -11,7 +11,7 @@ got done, what waits on you and how much of your weekly Claude usage is left.
 It is a [Claude Code plugin](https://docs.claude.com/en/docs/claude-code/plugins) in a plugin marketplace. The engine
 is generic: your company's rules, briefs and data stay in **your own repo**, never in this one.
 
-- Plugin: `agent-team` · version **1.1.1** · license **MIT** · marketplace name: `volution`
+- Plugin: `agent-team` · version **1.1.2** · license **MIT** · marketplace name: `volution`
 - Made by [Volution Technology](https://volutiontechnology.com), who run their own company with it every day.
 
 ---
@@ -197,6 +197,9 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
 
 ## Changes
 
+- **1.1.2** (5 Dec 2026): two budget checks at the same moment no longer clash over the cache file. Tip: a second
+  work lane is just a `PERIODIC` line, e.g. `150 build python3 \$AGENT_TEAM_ENGINE/budget.py check >/dev/null && bash \$AGENT_TEAM_ENGINE/run.sh build 'WORK: ...'`
+  with `build` in `OWN_LOCK_JOBS` and a `prompts/build.md` that never uses the browser.
 - **1.1.1** (5 Dec 2026): `budget.py` run by hand reads team.conf itself (calibrate/status no longer need the env).
 - **1.1.0** (5 Dec 2026): budget check also says yes when the recent burn rate lasts to the reset (`reserve`,
   `rate_hours` in BUDGET.json); status shows the burn rate.

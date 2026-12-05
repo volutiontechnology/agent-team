@@ -11,7 +11,7 @@ got done, what waits on you and how much of your weekly Claude usage is left.
 It is a [Claude Code plugin](https://docs.claude.com/en/docs/claude-code/plugins) in a plugin marketplace. The engine
 is generic: your company's rules, briefs and data stay in **your own repo**, never in this one.
 
-- Plugin: `agent-team` · version **1.2.0** · license **MIT** · marketplace name: `volution`
+- Plugin: `agent-team` · version **1.2.1** · license **MIT** · marketplace name: `volution`
 - Made by [Volution Technology](https://volutiontechnology.com), who run their own company with it every day.
 
 ---
@@ -200,6 +200,8 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
   in-place edit can break a running clock.
 
 ## Changes
+
+- **1.2.1** (5 Dec 2026): live view reads loops and `timeout` commands better (no more "Running: for").
 
 - **1.2.0** (5 Dec 2026): live view. New `live.py` and a "Now working" card on the progress page: every running team
   run, chat and helper agent with its model, running time and current action. `run.sh` now gives each run a session id

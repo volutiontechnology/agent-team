@@ -83,7 +83,9 @@ def command_gist(cmd):
                 w = [w[0].split("=$(", 1)[1]] + w[1:]
                 break
             w = w[1:]
-        if not w or w[0] in ("cd", "sleep", "set", "export", "source", "."):
+        while w and w[0] in ("do", "then", "else", "{", "(", "time", "timeout", "nohup") or (w and w[0].isdigit()):
+            w = w[1:]
+        if not w or w[0] in ("cd", "sleep", "set", "export", "source", ".", "for", "while", "if", "done", "fi", "echo", "}"):
             continue
         prog = os.path.basename(w[0])
         if prog == "ssh":

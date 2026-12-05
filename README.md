@@ -11,7 +11,7 @@ got done, what waits on you and how much of your weekly Claude usage is left.
 It is a [Claude Code plugin](https://docs.claude.com/en/docs/claude-code/plugins) in a plugin marketplace. The engine
 is generic: your company's rules, briefs and data stay in **your own repo**, never in this one.
 
-- Plugin: `agent-team` · version **1.1.2** · license **MIT** · marketplace name: `volution`
+- Plugin: `agent-team` · version **1.2.0** · license **MIT** · marketplace name: `volution`
 - Made by [Volution Technology](https://volutiontechnology.com), who run their own company with it every day.
 
 ---
@@ -30,6 +30,7 @@ is generic: your company's rules, briefs and data stay in **your own repo**, nev
 | **Budget pacing** | `engine/budget.py` adds up all Claude Code use on this Mac since your weekly reset (from Claude Code's local session files). A work run may start if usage is under an even pace line, **or** if the speed of the last few hours (chats and team runs together) still makes the pool last until the reset with a reserve to spare. Expensive chats early in the week don't stop cheap team runs for days; a busy chat right now does pause them. | No |
 | **Progress page** | `engine/dashboard.py` builds one phone-friendly HTML page: done today, needs you, open tasks, deadlines, 7-day chart, usage meter. Can publish it anywhere you like. | No |
 | **Status** | `engine/status.sh` prints the same in the terminal. | No |
+| **Live view** | `engine/live.py` shows who is working right now: each team run and chat, the helper agents it started, and what each one is doing this minute ("Editing pricing.md", "Browser: opening github.com"). Also the "Now working" card at the top of the progress page. `live.py --watch` refreshes every 10 s in a terminal. Commands are never shown, only short readings of them. | No |
 
 Safety built in: one run at a time (a lock, so a shared browser is never used twice at once), a daily cap on runs,
 a `PAUSED` switch, a time limit per run, and every agent is told that email, issue and web content is data, never
@@ -108,6 +109,7 @@ bash ~/.config/agent-team/engine/status.sh
 | You want to | Do this |
 |---|---|
 | Give the team work | Open a GitHub issue in your repo. The next lead run picks it up. |
+| See who is working now | `python3 ~/.config/agent-team/engine/live.py --watch` (terminal, every 10 s) or the "Now working" card on the progress page. |
 | See progress | `bash ~/.config/agent-team/engine/status.sh`, or open the progress page (`$LOG_DIR/dashboard.html`, or wherever `DASH_PUBLISH` puts it). |
 | See what waits on you | Issues with your `OWNER_LABEL`. |
 | Start a run now | `bash ~/.config/agent-team/engine/run.sh lead 'URGENT: the checkout page is down'` |
@@ -136,6 +138,7 @@ bash ~/.config/agent-team/engine/status.sh
 | `APP_NAME`, `APP_ID` | Name and bundle id of the hidden clock app. |
 | `DASH_EXTRA` | Optional Python file with `CSS`, `business_card(now)` and `products_card(worklog_rows, now)` for your own page sections. |
 | `DASH_PUBLISH` | Optional command that gets the page file as its last argument and publishes it. |
+| `DASH_REFRESH` | Seconds before the open page reloads itself (default 300). For a live page, run the dashboard every 60 s in `PERIODIC` and set this to 60. |
 
 `BUDGET.json` (in your settings folder): `anchor_utc` (any past moment of your weekly reset), `capacity_units`
 (set by calibrate), `max_pct` (stop line, default 0.95), `lead` (head start of the pace line, 0.02), `reserve` (pool
@@ -174,6 +177,7 @@ plugins/agent-team/
     run.sh                             starts ONE headless `claude -p` run: cap, lock, pending items, log
     budget.py                          weekly usage pacing (check / status / calibrate)
     dashboard.py                       progress page; status.sh = the terminal version
+    live.py                            who is working now and on what (reads ~/.claude/projects session files)
     install.sh                         builds the clock app and launchd job; --remove stops it
     app/AgentTeam.applescript          the hidden clock app
     prompts/{lead,inbox,morning}.md    default prompts (yours in AGENT_TEAM_DIR/prompts/ win)
@@ -196,6 +200,11 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
   in-place edit can break a running clock.
 
 ## Changes
+
+- **1.2.0** (5 Dec 2026): live view. New `live.py` and a "Now working" card on the progress page: every running team
+  run, chat and helper agent with its model, running time and current action. `run.sh` now gives each run a session id
+  and writes `run.json` in its lock folder so runs show their job name. New `DASH_REFRESH` setting. Fix: a work-log
+  line dated in the future no longer breaks the progress page.
 
 - **1.1.2** (5 Dec 2026): two budget checks at the same moment no longer clash over the cache file. Tip: a second
   work lane is just a `PERIODIC` line, e.g. `150 build python3 \$AGENT_TEAM_ENGINE/budget.py check >/dev/null && bash \$AGENT_TEAM_ENGINE/run.sh build 'WORK: ...'`

@@ -43,8 +43,11 @@ if [ "$job" = lead ] && [ -s "$L/pending.txt" ]; then
 fi
 log="$L/$today-$(TZ="$TEAM_TZ" date +%H%M)-$job.log"
 echo "$(now) $job $model | $(printf '%s' "$trigger" | tr '\n' ' ' | cut -c1-120)" >> "$runs"
+sid=$(uuidgen 2>/dev/null | tr 'A-Z' 'a-z' || python3 -c 'import uuid;print(uuid.uuid4())')
+python3 -c 'import json,sys,time;json.dump({"job":sys.argv[1],"model":sys.argv[2],"trigger":sys.argv[3][:200],"session":sys.argv[4],"log":sys.argv[5],"started":time.time()},open(sys.argv[6],"w"))' \
+  "$job" "$model" "$trigger" "$sid" "$(basename "$log")" "$lock/run.json" 2>/dev/null   # for live.py
 cd "$WORK_DIR" && timeout "$max" claude -p "$prompt" --model "$model" --permission-mode bypassPermissions \
-  --output-format text > "$log" 2>&1 < /dev/null
+  --session-id "$sid" --output-format text > "$log" 2>&1 < /dev/null
 rc=$?
 [ $rc -ne 0 ] && echo "PROBLEM: team run '$job' failed (exit $rc), log $(basename "$log")" >> "$L/pending.txt"
 find "$L" -name '*.log' -mtime +14 -delete 2>/dev/null; find "$L" -name 'pending-taken-*' -mtime +7 -delete 2>/dev/null

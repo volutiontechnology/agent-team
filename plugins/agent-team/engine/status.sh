@@ -4,7 +4,7 @@
 L="$LOG_DIR"; today=$(TZ="$TEAM_TZ" date +%F)
 a=$(( $(date +%s) - $(cat "$L/tick/alive" 2>/dev/null || echo 0) ))
 echo "== $TEAM_NAME clock: $([ $a -lt 180 ] && echo "running (last tick ${a}s ago)" || echo "STOPPED ${a}s ago -> run engine/install.sh")$([ -f "$AGENT_TEAM_DIR/PAUSED" ] && echo ', PAUSED')"
-[ -d "$L/lock" ] && echo "== Busy now: $(ls -t "$L"/*.log 2>/dev/null | head -1 | xargs basename)"
+echo "== $(python3 "$(dirname "$0")/live.py" 2>/dev/null | sed '2,$s/^/  /')"   # who is working and on what
 python3 "$(dirname "$0")/budget.py" status 2>/dev/null | sed 's/^/== /'
 echo "== Runs today:"; grep -E '^[0-9]{4}-' "$L/runs-$today.txt" 2>/dev/null | tail -10 | sed 's/^/  /'
 echo "== Last lead report:"; f=$(ls -t "$L"/*-lead.log 2>/dev/null | head -1); [ -n "$f" ] && tail -12 "$f" | sed 's/^/  /'

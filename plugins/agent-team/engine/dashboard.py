@@ -5,7 +5,8 @@
   python3 dashboard.py --local    build only
 Settings (team.conf, exported by env.sh or read here): TEAM_NAME, TEAM_TZ, REPO, OWNER_LABEL, BOARD_URL, WORK_LOG,
 DEADLINES_FILE (markdown table rows "| YYYY-MM-DD | what | issue |"), DASH_EXTRA (a Python file with optional
-CSS, business_card(now), products_card(worklog_rows, now)), DASH_PUBLISH (command that publishes the page).
+CSS, business_card(now), products_card(worklog_rows, now)), DASH_PUBLISH (command that publishes the page), DASH_REFRESH (seconds the page waits before reloading, default 300;
+match it to how often the clock runs the dashboard). The "Now working" card comes from live.py.
 """
 import datetime as dt, html, json, os, re, secrets, subprocess, sys, time
 import importlib.util
@@ -157,6 +158,23 @@ def budget_card(b):
             f'<p><b>{b["pct"]}%</b> used · pace line {b["pace"]}% · <b style="color:{col}">{mode}</b> · resets {e(b["resets"])}</p></div>')
 
 
+def live_card():
+    try:
+        d = json.loads(subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "live.py"), "--json"],
+                                      capture_output=True, text=True, timeout=60).stdout)
+    except Exception:
+        return ""
+    rows = []
+    for a in d["agents"]:
+        head = f'<b>{e(a["name"])}</b> <span class="muted">{e(a["model"])}' + (f' · {e(a["for"])}' if a["kind"] == "run" else "") + "</span>"
+        why = f'<div class="muted small">{e(a["why"])}</div>' if a["why"] else ""
+        hl = "".join(f'<li><b>{e(h["role"])}</b> <span class="muted">{e(h["model"])} · {e(h["for"])} · {e(h["task"])}</span>'
+                     f'<div>→ {e(h["doing"])}</div></li>' for h in a["helpers"])
+        rows.append(f'<li class="ag">{head}{why}<div>→ {e(a["doing"])}</div>' + (f'<ul>{hl}</ul>' if hl else "") + "</li>")
+    body = "<ul class=\"live\">" + "".join(rows) + "</ul>" if rows else '<p class="muted">Nobody is working right now.</p>'
+    return f'<div class="card"><h2>Now working · {e(d["summary"])}</h2>{body}</div>'
+
+
 def build():
     now = dt.datetime.now(PKT)
     today = now.date().isoformat()
@@ -195,7 +213,8 @@ def build():
     days = [(now.date() - dt.timedelta(days=k)).isoformat() for k in range(6, -1, -1)]
     stack = {d: Counter() for d in days}
     for r in wl:
-        stack[r["day"]][team(r["team"])[0]] += 1
+        if r["day"] in stack:   # a line dated in the future (wrong clock in a run) must not break the page
+            stack[r["day"]][team(r["team"])[0]] += 1
     mx = max([sum(c.values()) for c in stack.values()] + [1])
     colours = {v[0]: v[1] for v in TEAMS.values()}
     bars = []
@@ -240,7 +259,7 @@ def build():
 
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<meta http-equiv="refresh" content="300"><title>{e(ENV("TEAM_NAME", "Agent team"))}</title><style>
+<meta http-equiv="refresh" content="{ENV("DASH_REFRESH", "300")}"><title>{e(ENV("TEAM_NAME", "Agent team"))}</title><style>
 :root{{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#6b7280;--line:#e5e7eb}}
 @media (prefers-color-scheme:dark){{:root{{--bg:#111418;--card:#1a1f26;--fg:#e8eaed;--mut:#9aa3ae;--line:#2a313a}}}}
 *{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}}
@@ -261,11 +280,13 @@ i{{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6p
 .legend{{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin-top:8px}}
 .chip{{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:4px 10px;margin:3px;color:var(--fg)}}.chip b{{margin-left:6px}}
 table{{width:100%;border-collapse:collapse;font-size:14px}}td{{padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}}td.why{{color:var(--mut)}}
+.live{{list-style:none;padding:0}}.live li.ag{{margin:8px 0;padding-bottom:8px;border-bottom:1px solid var(--line)}}.live ul{{margin-top:4px}}.small{{font-size:13px}}
 .meter{{position:relative;height:12px;background:var(--line);border-radius:99px;margin:6px 0 8px}}.meter div{{height:100%;border-radius:99px}}.mark{{position:absolute;top:-4px;width:2px;height:20px;background:var(--fg)}}
 """ + dash_extra.CSS + f"""footer{{color:var(--mut);font-size:12px;text-align:center;margin:18px 0}}
 </style></head><body><main>
 <header><h1>{e(ENV("TEAM_NAME", "Agent team"))}</h1><span class="pill" style="background:{clock[1]}">{e(clock[0])}{" · working now" if busy else ""}</span></header>
-<p class="muted">Updated {now:%a %d %b, %H:%M} · refreshes every 5 min</p>
+<p class="muted">Updated {now:%a %d %b, %H:%M} · refreshes every {int(ENV("DASH_REFRESH", "300")) // 60 or 1} min</p>
+{live_card()}
 <div class="kpis">
 <div class="kpi{" alert" if mine else ""}"><b>{len(mine)}</b><span>need you</span></div>
 <div class="kpi"><b>{len(done_today)}</b><span>tasks done today</span></div>

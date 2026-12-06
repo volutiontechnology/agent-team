@@ -46,6 +46,8 @@ echo "$(now) $job $model | $(printf '%s' "$trigger" | tr '\n' ' ' | cut -c1-120)
 sid=$(uuidgen 2>/dev/null | tr 'A-Z' 'a-z' || python3 -c 'import uuid;print(uuid.uuid4())')
 python3 -c 'import json,sys,time;json.dump({"job":sys.argv[1],"model":sys.argv[2],"trigger":sys.argv[3][:200],"session":sys.argv[4],"log":sys.argv[5],"started":time.time()},open(sys.argv[6],"w"))' \
   "$job" "$model" "$trigger" "$sid" "$(basename "$log")" "$lock/run.json" 2>/dev/null   # for live.py
+mkdir -p "$L/sessions" && cp "$lock/run.json" "$L/sessions/$sid.json" 2>/dev/null   # names finished runs too
+find "$L/sessions" -name '*.json' -mtime +2 -delete 2>/dev/null
 cd "$WORK_DIR" && timeout "$max" claude -p "$prompt" --model "$model" --permission-mode bypassPermissions \
   --session-id "$sid" --output-format text > "$log" 2>&1 < /dev/null
 rc=$?

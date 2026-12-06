@@ -158,6 +158,7 @@ def budget_card(b):
             f'<p><b>{b["pct"]}%</b> used · pace line {b["pace"]}% · <b style="color:{col}">{mode}</b> · resets {e(b["resets"])}</p></div>')
 
 
+SHORT = {"Maintenance": "Maint.", "Buyer reply": "Buyer"}
 ROLE_COLOURS = {"sales": "#2a9d8f", "seo": "#8a5cf6", "builder": "#457b9d", "maintenance": "#e76f51",
                 "research": "#e9a23b", "buyer-reply": "#d62f6f"}
 
@@ -172,24 +173,25 @@ def agent_map(agents):
         hs = a["helpers"]
         per = 3
         lines = max(1, -(-len(hs) // per))
-        h = 96 * lines + 14
+        h = 104 * lines + 14
         cy = y + h / 2
         live = a["idle"] < 90
         col = "#6c757d" if a["kind"] == "run" else "#1d2330"
         g = [f'<g class="{"live" if live else "idle"}">']
         for i, hp in enumerate(hs):
-            hx, hy = 178 + (i % per) * 88, y + 40 + (i // per) * 96
+            hx, hy = 178 + (i % per) * 88, y + 40 + (i // per) * 104
             g.append(f'<path d="M88 {cy:.0f} C 130 {cy:.0f}, 130 {hy}, {hx - 24} {hy}" class="link{" on" if not hp["done"] else ""}"/>')
         g.append(f'<circle cx="52" cy="{cy:.0f}" r="32" fill="{col}" class="node{" pulse" if live else ""}"/>'
-                 f'<text x="52" y="{cy + 4:.0f}" class="nl">{e(("Chat" if a["kind"] == "chat" else a["name"])[:10])}</text>'
+                 f'<text x="52" y="{cy + 4:.0f}" class="nl">{e(a["name"][:11])}</text>'
                  f'<text x="52" y="{cy + 46:.0f}" class="sub">{e(a["model"].split("-")[0])}{" · " + e(a["for"]) if a["kind"] == "run" else ""}</text>'
                  f'<text x="52" y="{cy + 59:.0f}" class="sub dim">{e(short(a["doing"], 18))}</text>')
         for i, hp in enumerate(hs):
-            hx, hy = 178 + (i % per) * 88, y + 40 + (i // per) * 96
+            hx, hy = 178 + (i % per) * 88, y + 40 + (i // per) * 104
             c = ROLE_COLOURS.get(hp["role"], "#999")
             g.append(f'<circle cx="{hx}" cy="{hy}" r="22" fill="{c}" class="node{" pulse" if not hp["done"] else " done"}"/>'
-                     f'<text x="{hx}" y="{hy + 4}" class="nl s">{e({"maintenance": "maint.", "buyer-reply": "buyer"}.get(hp["role"], hp["role"])[:9])}</text>'
-                     f'<text x="{hx}" y="{hy + 35}" class="sub">{"done" if hp["done"] else e(short(hp["doing"], 15))}</text>')
+                     f'<text x="{hx}" y="{hy + 4}" class="nl s">{e(SHORT.get(hp["label"], hp["label"])[:9])}</text>'
+                     f'<text x="{hx}" y="{hy + 35}" class="sub">{e(short(hp["task"], 16))}</text>'
+                     f'<text x="{hx}" y="{hy + 47}" class="sub dim">{"done" if hp["done"] else e(short(hp["doing"], 16))}</text>')
         g.append("</g>")
         rows.append("".join(g))
         y += h
@@ -218,7 +220,7 @@ def live_card():
         for h in a["helpers"]:
             hdot = f'<span class="dot{"" if h["done"] else " on"}"></span>'
             state = "done" if h["done"] else e(h["for"])
-            hl += (f'<details class="helper"{"" if h["done"] else " open"}><summary>{hdot}<b>{e(h["role"])}</b> '
+            hl += (f'<details class="helper"{"" if h["done"] else " open"}><summary>{hdot}<b>{e(h["label"])}</b> '
                    f'<span class="muted">{state} · {e(h["task"])}</span></summary><ul class="feed">{feed(h["steps"])}</ul></details>')
         boxes.append(f'<div class="agent">{head}{why}<div class="now">→ {e(a["doing"])}</div>'
                      f'<details><summary class="muted small">last steps</summary><ul class="feed">{feed(a["steps"])}</ul></details>{hl}</div>')

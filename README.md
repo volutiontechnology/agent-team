@@ -11,7 +11,7 @@ got done, what waits on you and how much of your weekly Claude usage is left.
 It is a [Claude Code plugin](https://docs.claude.com/en/docs/claude-code/plugins) in a plugin marketplace. The engine
 is generic: your company's rules, briefs and data stay in **your own repo**, never in this one.
 
-- Plugin: `agent-team` · version **1.4.0** · license **MIT** · marketplace name: `volution`
+- Plugin: `agent-team` · version **1.4.1** · license **MIT** · marketplace name: `volution`
 - Made by [Volution Technology](https://volutiontechnology.com), who run their own company with it every day.
 
 ---
@@ -200,6 +200,11 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
   in-place edit can break a running clock.
 
 ## Changes
+
+- **1.4.1** (7 Dec 2026): clearer names in the live view: runs show their job ("Lead", "Build lane", "Inbox check";
+  set your own with `JOB_LABEL_<job>` in team.conf), also after they finish (`run.sh` keeps run.json in `LOG_DIR/sessions`
+  for 2 days); helpers show their team ("Sales", "SEO", "Maintenance") and their task under the circle; a desktop
+  chat shows as "Chat", a one-off `claude -p` as "One-off run".
 
 - **1.4.0** (7 Dec 2026): the "Now working" card draws the team as a picture: one big circle per run or chat,
   small circles for its helpers coloured by role, linked to their run. Active agents pulse and their links move;

@@ -183,10 +183,33 @@ def steps(records, n=8):
     return out
 
 
+JOB_LABELS = {"lead": "Lead", "build": "Build lane", "inbox": "Inbox check", "morning": "Morning report",
+              "migrate": "Migration"}
+ROLE_LABELS = {"sales": "Sales", "seo": "SEO", "builder": "Builder", "maintenance": "Maintenance",
+               "research": "Research", "buyer-reply": "Buyer reply", "general-purpose": "Helper", "Explore": "Explorer",
+               "Plan": "Planner"}
+
+
+def job_label(job):
+    """Display name of a run: JOB_LABEL_<job> in team.conf, else a built-in name, else the job name."""
+    return os.environ.get(f"JOB_LABEL_{job}") or JOB_LABELS.get(job) or job.replace("-", " ").replace("_", " ").title()
+
+
+def guess_job(trigger, model):
+    t = trigger.lower()
+    if "build lane" in t:
+        return "build"
+    if t.startswith("work") or "lead" in t:
+        return "lead"
+    if "haiku" in model and t.startswith("scheduled"):
+        return "inbox"
+    return ""
+
+
 def run_info():
-    """session id -> run.json written by run.sh in its lock folder."""
+    """session id -> run.json written by run.sh (in its lock folder while it runs, and in LOG_DIR/sessions)."""
     info = {}
-    for f in glob.glob(os.path.join(L, "lock*", "run.json")) if L else []:
+    for f in (glob.glob(os.path.join(L, "lock*", "run.json")) + glob.glob(os.path.join(L, "sessions", "*.json"))) if L else []:
         try:
             r = json.load(open(f)); info[r["session"]] = r
         except Exception:
@@ -222,15 +245,18 @@ def agents():
         act, model, last_ts = last_action(recs)
         run = runs.get(sid)
         if run:
-            kind, name, why = "run", run.get("job", "run"), run.get("trigger", "")
+            kind, name, why = "run", job_label(run.get("job", "run")), run.get("trigger", "")
             start = run.get("started") or ts_epoch(first_ts)
         elif "\nTRIGGER: " in first_text or first_text.startswith("TRIGGER: "):
-            kind, name = "run", "team run"
             why = first_text.split("TRIGGER: ", 1)[1].split("\n")[0]
+            job = guess_job(why, model)
+            kind, name = "run", job_label(job) if job else "Team run"
             start = ts_epoch(first_ts)
         else:
             proj = os.path.basename(os.path.dirname(f)).strip("-").split("-")
-            kind, name, why = "chat", "Chat (" + (proj[-1] if proj else "?") + ")", ""
+            desktop = any(r.get("entrypoint") == "claude-desktop" for r in recs[-50:])
+            kind, name = "chat", "Chat" if desktop else "One-off run"
+            why = "in " + (proj[-1] if proj else "?")
             start = ts_epoch(first_ts)
         helpers = []
         for meta in glob.glob(os.path.join(os.path.dirname(f), sid, "subagents", "*.meta.json")):
@@ -245,7 +271,8 @@ def agents():
             h_first, _ = head_record(j)
             h_recs = tail_lines(j, 150_000)
             h_act, h_model, _ = last_action(h_recs)
-            helpers.append({"role": m.get("agentType", "helper").split(":")[-1], "task": clean(m.get("description", ""), 70),
+            role = m.get("agentType", "helper").split(":")[-1]
+            helpers.append({"role": role, "label": ROLE_LABELS.get(role, role.replace("-", " ").title()), "task": clean(m.get("description", ""), 70),
                             "doing": h_act, "model": h_model.replace("claude-", ""),
                             "for": mins(now - (ts_epoch(h_first) or now)), "done": bool(m.get("finished")),
                             "steps": steps(h_recs, 6)})
@@ -269,7 +296,7 @@ def text():
         lines.append(f"\n● {a['name']} [{a['model']}]" + (f" · {a['for']}" if a["kind"] == "run" else "") + (f" · {a['why']}" if a["why"] else ""))
         lines.append(f"    now: {a['doing']}")
         for h in a["helpers"]:
-            lines.append(f"    └ {h['role']} [{h['model']}] · {'done' if h['done'] else h['for']} · {h['task']}\n        now: {h['doing']}")
+            lines.append(f"    └ {h['label']} [{h['model']}] · {'done' if h['done'] else h['for']} · {h['task']}\n        now: {h['doing']}")
     if not ags:
         lines.append("Nobody is working right now.")
     return "\n".join(lines)

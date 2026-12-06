@@ -152,6 +152,37 @@ def last_action(records):
     return "Thinking", model, ts
 
 
+try:
+    from zoneinfo import ZoneInfo
+    _TZ = ZoneInfo(os.environ["TEAM_TZ"]) if os.environ.get("TEAM_TZ") else None   # None = this Mac's time
+except Exception:
+    _TZ = None
+
+
+def steps(records, n=8):
+    """The newest n actions of a session, newest first: [{"t": "HH:MM", "what": text}]."""
+    out = []
+    for r in reversed(records):
+        m = r.get("message") or {}
+        if m.get("role") != "assistant":
+            continue
+        t = ts_epoch(r.get("timestamp") or "")
+        hhmm = dt.datetime.fromtimestamp(t, _TZ).strftime("%H:%M") if t else ""
+        for c in reversed(m.get("content") or []):
+            if not isinstance(c, dict):
+                continue
+            d = ""
+            if c.get("type") == "tool_use":
+                d = describe(c.get("name", ""), c.get("input"))
+            elif c.get("type") == "text" and c.get("text", "").strip():
+                d = "Says: " + c["text"].strip().split("\n")[0]
+            if d:
+                out.append({"t": hhmm, "what": clean(d, 140)})
+                if len(out) >= n:
+                    return out
+    return out
+
+
 def run_info():
     """session id -> run.json written by run.sh in its lock folder."""
     info = {}
@@ -187,7 +218,8 @@ def agents():
             continue
         sid = os.path.basename(f)[:-6]
         first_ts, first_text = head_record(f)
-        act, model, last_ts = last_action(tail_lines(f))
+        recs = tail_lines(f)
+        act, model, last_ts = last_action(recs)
         run = runs.get(sid)
         if run:
             kind, name, why = "run", run.get("job", "run"), run.get("trigger", "")
@@ -205,25 +237,28 @@ def agents():
             j = meta[:-10] + ".jsonl"
             try:
                 m = json.load(open(meta))
-                if m.get("finished") or now - os.stat(j).st_mtime > ACTIVE:
+                age = now - os.stat(j).st_mtime
+                if age > (1800 if m.get("finished") else ACTIVE):   # finished helpers stay listed 30 min
                     continue
             except Exception:
                 continue
             h_first, _ = head_record(j)
-            h_act, h_model, _ = last_action(tail_lines(j, 150_000))
+            h_recs = tail_lines(j, 150_000)
+            h_act, h_model, _ = last_action(h_recs)
             helpers.append({"role": m.get("agentType", "helper").split(":")[-1], "task": clean(m.get("description", ""), 70),
                             "doing": h_act, "model": h_model.replace("claude-", ""),
-                            "for": mins(now - (ts_epoch(h_first) or now))})
+                            "for": mins(now - (ts_epoch(h_first) or now)), "done": bool(m.get("finished")),
+                            "steps": steps(h_recs, 6)})
         out.append({"kind": kind, "name": name, "why": clean(why, 120), "model": model.replace("claude-", ""),
                     "for": mins(now - (start or now)), "doing": act,
-                    "idle": int(now - (ts_epoch(last_ts) or now)), "helpers": helpers})
+                    "idle": int(now - (ts_epoch(last_ts) or now)), "helpers": helpers, "steps": steps(recs, 8)})
     out.sort(key=lambda a: (a["kind"] != "run", a["name"]))
     return out
 
 
 def summary(ags):
     runs = sum(a["kind"] == "run" for a in ags); chats = len(ags) - runs
-    helpers = sum(len(a["helpers"]) for a in ags)
+    helpers = sum(not h["done"] for a in ags for h in a["helpers"])
     return f"{runs + helpers + chats} working: {runs} team run{'s' * (runs != 1)}, {helpers} helper{'s' * (helpers != 1)}, {chats} chat{'s' * (chats != 1)}"
 
 
@@ -234,7 +269,7 @@ def text():
         lines.append(f"\n● {a['name']} [{a['model']}]" + (f" · {a['for']}" if a["kind"] == "run" else "") + (f" · {a['why']}" if a["why"] else ""))
         lines.append(f"    now: {a['doing']}")
         for h in a["helpers"]:
-            lines.append(f"    └ {h['role']} [{h['model']}] · {h['for']} · {h['task']}\n        now: {h['doing']}")
+            lines.append(f"    └ {h['role']} [{h['model']}] · {'done' if h['done'] else h['for']} · {h['task']}\n        now: {h['doing']}")
     if not ags:
         lines.append("Nobody is working right now.")
     return "\n".join(lines)

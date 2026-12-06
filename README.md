@@ -11,7 +11,7 @@ got done, what waits on you and how much of your weekly Claude usage is left.
 It is a [Claude Code plugin](https://docs.claude.com/en/docs/claude-code/plugins) in a plugin marketplace. The engine
 is generic: your company's rules, briefs and data stay in **your own repo**, never in this one.
 
-- Plugin: `agent-team` · version **1.2.1** · license **MIT** · marketplace name: `volution`
+- Plugin: `agent-team` · version **1.3.0** · license **MIT** · marketplace name: `volution`
 - Made by [Volution Technology](https://volutiontechnology.com), who run their own company with it every day.
 
 ---
@@ -200,6 +200,10 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
   in-place edit can break a running clock.
 
 ## Changes
+
+- **1.3.0** (6 Dec 2026): live view as a feed, like an agent observer: each agent is a box with a green dot while
+  active, its current action and its last 8 steps with times; helpers sit under their run with their own last steps
+  and stay listed 30 min after they finish (marked done). Times use TEAM_TZ, or the Mac's own time when run by hand.
 
 - **1.2.1** (5 Dec 2026): live view reads loops and `timeout` commands better (no more "Running: for").
 

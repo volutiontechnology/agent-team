@@ -164,14 +164,26 @@ def live_card():
                                       capture_output=True, text=True, timeout=60).stdout)
     except Exception:
         return ""
-    rows = []
+
+    def feed(st):
+        return "".join(f'<li><span class="t">{e(x["t"])}</span> {e(x["what"])}</li>' for x in st)
+
+    boxes = []
     for a in d["agents"]:
-        head = f'<b>{e(a["name"])}</b> <span class="muted">{e(a["model"])}' + (f' · {e(a["for"])}' if a["kind"] == "run" else "") + "</span>"
+        live = a["idle"] < 90
+        dot = f'<span class="dot{" on" if live else ""}"></span>'
+        head = (f'{dot}<b>{e(a["name"])}</b> <span class="muted">{e(a["model"])}'
+                + (f' · {e(a["for"])}' if a["kind"] == "run" else "") + "</span>")
         why = f'<div class="muted small">{e(a["why"])}</div>' if a["why"] else ""
-        hl = "".join(f'<li><b>{e(h["role"])}</b> <span class="muted">{e(h["model"])} · {e(h["for"])} · {e(h["task"])}</span>'
-                     f'<div>→ {e(h["doing"])}</div></li>' for h in a["helpers"])
-        rows.append(f'<li class="ag">{head}{why}<div>→ {e(a["doing"])}</div>' + (f'<ul>{hl}</ul>' if hl else "") + "</li>")
-    body = "<ul class=\"live\">" + "".join(rows) + "</ul>" if rows else '<p class="muted">Nobody is working right now.</p>'
+        hl = ""
+        for h in a["helpers"]:
+            hdot = f'<span class="dot{"" if h["done"] else " on"}"></span>'
+            state = "done" if h["done"] else e(h["for"])
+            hl += (f'<details class="helper"{"" if h["done"] else " open"}><summary>{hdot}<b>{e(h["role"])}</b> '
+                   f'<span class="muted">{state} · {e(h["task"])}</span></summary><ul class="feed">{feed(h["steps"])}</ul></details>')
+        boxes.append(f'<div class="agent">{head}{why}<div class="now">→ {e(a["doing"])}</div>'
+                     f'<details><summary class="muted small">last steps</summary><ul class="feed">{feed(a["steps"])}</ul></details>{hl}</div>')
+    body = "".join(boxes) or '<p class="muted">Nobody is working right now.</p>'
     return f'<div class="card"><h2>Now working · {e(d["summary"])}</h2>{body}</div>'
 
 
@@ -280,7 +292,10 @@ i{{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6p
 .legend{{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin-top:8px}}
 .chip{{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:4px 10px;margin:3px;color:var(--fg)}}.chip b{{margin-left:6px}}
 table{{width:100%;border-collapse:collapse;font-size:14px}}td{{padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}}td.why{{color:var(--mut)}}
-.live{{list-style:none;padding:0}}.live li.ag{{margin:8px 0;padding-bottom:8px;border-bottom:1px solid var(--line)}}.live ul{{margin-top:4px}}.small{{font-size:13px}}
+.small{{font-size:13px}}.agent{{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}}
+.agent .now{{margin:4px 0}}.feed{{list-style:none;padding-left:4px;font-size:13px;margin:4px 0}}.feed li{{margin:2px 0}}
+.helper{{margin:6px 0 0 14px;padding-left:8px;border-left:3px solid var(--line)}}summary{{cursor:pointer}}
+.dot{{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa3ae;margin-right:6px}}.dot.on{{background:#2a9d8f;box-shadow:0 0 0 3px rgba(42,157,143,.25)}}
 .meter{{position:relative;height:12px;background:var(--line);border-radius:99px;margin:6px 0 8px}}.meter div{{height:100%;border-radius:99px}}.mark{{position:absolute;top:-4px;width:2px;height:20px;background:var(--fg)}}
 """ + dash_extra.CSS + f"""footer{{color:var(--mut);font-size:12px;text-align:center;margin:18px 0}}
 </style></head><body><main>

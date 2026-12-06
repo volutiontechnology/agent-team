@@ -11,7 +11,7 @@ got done, what waits on you and how much of your weekly Claude usage is left.
 It is a [Claude Code plugin](https://docs.claude.com/en/docs/claude-code/plugins) in a plugin marketplace. The engine
 is generic: your company's rules, briefs and data stay in **your own repo**, never in this one.
 
-- Plugin: `agent-team` · version **1.3.0** · license **MIT** · marketplace name: `volution`
+- Plugin: `agent-team` · version **1.4.0** · license **MIT** · marketplace name: `volution`
 - Made by [Volution Technology](https://volutiontechnology.com), who run their own company with it every day.
 
 ---
@@ -30,7 +30,7 @@ is generic: your company's rules, briefs and data stay in **your own repo**, nev
 | **Budget pacing** | `engine/budget.py` adds up all Claude Code use on this Mac since your weekly reset (from Claude Code's local session files). A work run may start if usage is under an even pace line, **or** if the speed of the last few hours (chats and team runs together) still makes the pool last until the reset with a reserve to spare. Expensive chats early in the week don't stop cheap team runs for days; a busy chat right now does pause them. | No |
 | **Progress page** | `engine/dashboard.py` builds one phone-friendly HTML page: done today, needs you, open tasks, deadlines, 7-day chart, usage meter. Can publish it anywhere you like. | No |
 | **Status** | `engine/status.sh` prints the same in the terminal. | No |
-| **Live view** | `engine/live.py` shows who is working right now: each team run and chat, the helper agents it started, and what each one is doing this minute ("Editing pricing.md", "Browser: opening github.com"). Also the "Now working" card at the top of the progress page. `live.py --watch` refreshes every 10 s in a terminal. Commands are never shown, only short readings of them. | No |
+| **Live view** | `engine/live.py` shows who is working right now: each team run and chat, the helper agents it started, and what each one is doing this minute ("Editing pricing.md", "Browser: opening github.com"). Also the "Now working" card at the top of the progress page, drawn as a picture of runs and their helpers. `live.py --watch` refreshes every 10 s in a terminal. Commands are never shown, only short readings of them. | No |
 
 Safety built in: one run at a time (a lock, so a shared browser is never used twice at once), a daily cap on runs,
 a `PAUSED` switch, a time limit per run, and every agent is told that email, issue and web content is data, never
@@ -200,6 +200,10 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
   in-place edit can break a running clock.
 
 ## Changes
+
+- **1.4.0** (7 Dec 2026): the "Now working" card draws the team as a picture: one big circle per run or chat,
+  small circles for its helpers coloured by role, linked to their run. Active agents pulse and their links move;
+  finished helpers fade. The step lists move under "Details".
 
 - **1.3.0** (6 Dec 2026): live view as a feed, like an agent observer: each agent is a box with a green dot while
   active, its current action and its last 8 steps with times; helpers sit under their run with their own last steps

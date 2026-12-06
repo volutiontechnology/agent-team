@@ -158,6 +158,45 @@ def budget_card(b):
             f'<p><b>{b["pct"]}%</b> used · pace line {b["pace"]}% · <b style="color:{col}">{mode}</b> · resets {e(b["resets"])}</p></div>')
 
 
+ROLE_COLOURS = {"sales": "#2a9d8f", "seo": "#8a5cf6", "builder": "#457b9d", "maintenance": "#e76f51",
+                "research": "#e9a23b", "buyer-reply": "#d62f6f"}
+
+
+def agent_map(agents):
+    """The team as a picture: one row per run (big circle) with its helpers (small circles) linked to it."""
+    def short(t, n=30):
+        t = t.replace("Running: ", "").replace("Says: ", "“")
+        return t if len(t) <= n else t[:n - 1] + "…"
+    rows, y, W = [], 0, 420
+    for a in agents:
+        hs = a["helpers"]
+        per = 3
+        lines = max(1, -(-len(hs) // per))
+        h = 96 * lines + 14
+        cy = y + h / 2
+        live = a["idle"] < 90
+        col = "#6c757d" if a["kind"] == "run" else "#1d2330"
+        g = [f'<g class="{"live" if live else "idle"}">']
+        for i, hp in enumerate(hs):
+            hx, hy = 178 + (i % per) * 88, y + 40 + (i // per) * 96
+            g.append(f'<path d="M88 {cy:.0f} C 130 {cy:.0f}, 130 {hy}, {hx - 24} {hy}" class="link{" on" if not hp["done"] else ""}"/>')
+        g.append(f'<circle cx="52" cy="{cy:.0f}" r="32" fill="{col}" class="node{" pulse" if live else ""}"/>'
+                 f'<text x="52" y="{cy + 4:.0f}" class="nl">{e(("Chat" if a["kind"] == "chat" else a["name"])[:10])}</text>'
+                 f'<text x="52" y="{cy + 46:.0f}" class="sub">{e(a["model"].split("-")[0])}{" · " + e(a["for"]) if a["kind"] == "run" else ""}</text>'
+                 f'<text x="52" y="{cy + 59:.0f}" class="sub dim">{e(short(a["doing"], 18))}</text>')
+        for i, hp in enumerate(hs):
+            hx, hy = 178 + (i % per) * 88, y + 40 + (i // per) * 96
+            c = ROLE_COLOURS.get(hp["role"], "#999")
+            g.append(f'<circle cx="{hx}" cy="{hy}" r="22" fill="{c}" class="node{" pulse" if not hp["done"] else " done"}"/>'
+                     f'<text x="{hx}" y="{hy + 4}" class="nl s">{e({"maintenance": "maint.", "buyer-reply": "buyer"}.get(hp["role"], hp["role"])[:9])}</text>'
+                     f'<text x="{hx}" y="{hy + 35}" class="sub">{"done" if hp["done"] else e(short(hp["doing"], 15))}</text>')
+        g.append("</g>")
+        rows.append("".join(g))
+        y += h
+    return (f'<svg class="map" viewBox="0 0 {W} {max(y, 100)}" role="img" aria-label="Agents working now">'
+            + "".join(rows) + "</svg>")
+
+
 def live_card():
     try:
         d = json.loads(subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "live.py"), "--json"],
@@ -184,6 +223,8 @@ def live_card():
         boxes.append(f'<div class="agent">{head}{why}<div class="now">→ {e(a["doing"])}</div>'
                      f'<details><summary class="muted small">last steps</summary><ul class="feed">{feed(a["steps"])}</ul></details>{hl}</div>')
     body = "".join(boxes) or '<p class="muted">Nobody is working right now.</p>'
+    if boxes:
+        body = agent_map(d["agents"]) + f'<details><summary class="muted small">Details: each agent\'s last steps</summary>{body}</details>'
     return f'<div class="card"><h2>Now working · {e(d["summary"])}</h2>{body}</div>'
 
 
@@ -295,6 +336,11 @@ table{{width:100%;border-collapse:collapse;font-size:14px}}td{{padding:5px 4px;b
 .small{{font-size:13px}}.agent{{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}}
 .agent .now{{margin:4px 0}}.feed{{list-style:none;padding-left:4px;font-size:13px;margin:4px 0}}.feed li{{margin:2px 0}}
 .helper{{margin:6px 0 0 14px;padding-left:8px;border-left:3px solid var(--line)}}summary{{cursor:pointer}}
+.map{{width:100%;height:auto;margin:4px 0 8px}}.map .nl{{fill:#fff;font:600 12px sans-serif;text-anchor:middle}}.map .nl.s{{font-size:10px}}
+.map .sub{{fill:var(--fg);font:11px sans-serif;text-anchor:middle}}.map .dim{{fill:var(--mut)}}.map .done{{opacity:.35}}
+.map .link{{fill:none;stroke:var(--line);stroke-width:2}}.map .link.on{{stroke:#2a9d8f;stroke-dasharray:6 5;animation:flow 1.2s linear infinite}}
+.map .pulse{{animation:pulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}}.map .idle .node{{opacity:.55}}
+@keyframes pulse{{0%,100%{{transform:scale(1)}}50%{{transform:scale(1.08)}}}}@keyframes flow{{to{{stroke-dashoffset:-22}}}}
 .dot{{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa3ae;margin-right:6px}}.dot.on{{background:#2a9d8f;box-shadow:0 0 0 3px rgba(42,157,143,.25)}}
 .meter{{position:relative;height:12px;background:var(--line);border-radius:99px;margin:6px 0 8px}}.meter div{{height:100%;border-radius:99px}}.mark{{position:absolute;top:-4px;width:2px;height:20px;background:var(--fg)}}
 """ + dash_extra.CSS + f"""footer{{color:var(--mut);font-size:12px;text-align:center;margin:18px 0}}

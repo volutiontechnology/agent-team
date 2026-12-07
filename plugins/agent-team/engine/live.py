@@ -232,14 +232,22 @@ def ts_epoch(ts):
 def agents():
     now = time.time()
     runs = run_info()
+    locked = set()   # runs that hold a lock right now: shown even while they only wait for their helpers
+    for lf in (glob.glob(os.path.join(L, "lock*", "run.json")) if L else []):
+        try:
+            locked.add(json.load(open(lf))["session"])
+        except Exception:
+            pass
     out = []
     for f in glob.glob(os.path.join(PROJ, "*", "*.jsonl")):
+        sid = os.path.basename(f)[:-6]
         try:
-            if now - os.stat(f).st_mtime > ACTIVE:
+            if now - os.stat(f).st_mtime > ACTIVE and sid not in locked and not any(
+                    now - os.stat(x).st_mtime <= ACTIVE
+                    for x in glob.glob(os.path.join(os.path.dirname(f), sid, "subagents", "*.jsonl"))):
                 continue
         except OSError:
             continue
-        sid = os.path.basename(f)[:-6]
         first_ts, first_text = head_record(f)
         recs = tail_lines(f)
         act, model, last_ts = last_action(recs)

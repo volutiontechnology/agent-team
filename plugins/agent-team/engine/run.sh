@@ -58,5 +58,14 @@ rc=$?
 # A run that started no task ends its reply with the line IDLE; any other run clears the backoff.
 if [ $rc -eq 0 ] && tail -n 3 "$log" | grep -qx '[[:space:]*`]*IDLE[[:space:]*`.]*'; then touch "$idle"; else rm -f "$idle"; fi
 [ $rc -ne 0 ] && echo "PROBLEM: team run '$job' failed (exit $rc), log $(basename "$log")" >> "$L/pending.txt"
+# Offline (Claude API unreachable): the inbox check retries 5 min later instead of waiting a full interval,
+# and the first good run after the gap reports how long the team was offline.
+if head -n 3 "$log" 2>/dev/null | grep -q "^API Error: Can't reach the API server"; then
+  [ -f "$L/offline-since" ] || date +%s > "$L/offline-since"
+  [ "$job" = "${INBOX_JOB:-}" ] && echo $(( $(date +%s) - ${INBOX_DAY_EVERY:-1800} + 300 )) > "$L/tick/inbox"
+elif [ $rc -eq 0 ] && [ -f "$L/offline-since" ]; then
+  o=$(cat "$L/offline-since"); rm -f "$L/offline-since"
+  echo "PROBLEM: team was offline (Claude API unreachable) from $(TZ="${TEAM_TZ:-UTC}" date -r "$o" +%H:%M 2>/dev/null || date -d "@$o" +%H:%M) for $(( ($(date +%s) - o) / 60 )) min; runs then did nothing. Inbox: read everything since the last-ok time." >> "$L/pending.txt"
+fi
 find "$L" -name '*.log' -mtime +14 -delete 2>/dev/null; find "$L" -name 'pending-taken-*' -mtime +7 -delete 2>/dev/null
 exit $rc

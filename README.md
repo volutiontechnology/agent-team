@@ -202,6 +202,9 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
 
 ## Changes
 
+- **1.5.2** (7 Dec 2026): offline handling. A run that fails because the Claude API cannot be reached
+  (no internet or DNS) makes the inbox check retry 5 minutes later instead of a full interval, and the first
+  good run after the gap writes how long the team was offline to pending.txt, so the lead sees it.
 - **1.5.1** (7 Dec 2026): progress page fits phone screens: long paths and commands wrap instead of
   making the page scroll sideways. Live view keeps showing a run while it only waits for its helpers.
 - **1.5.0** (7 Dec 2026): no more empty work runs back to back. A run that finds nothing to do ends its reply with

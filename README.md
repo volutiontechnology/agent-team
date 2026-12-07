@@ -134,6 +134,7 @@ bash ~/.config/agent-team/engine/status.sh
 | `INBOX_JOB`, `INBOX_DAY_HOURS`, `INBOX_DAY_EVERY`, `INBOX_NIGHT_EVERY` | Inbox schedule (seconds). Leave `INBOX_JOB` empty to turn it off. |
 | `SLOTS` | `hour:name` pairs; one lead run with trigger `SLOT: name` in that hour each day. |
 | `WORK_MODE` | `1` = non-stop work runs while usage is under pace. |
+| `IDLE_BACKOFF` | Seconds a job's WORK runs wait after a run of it ended with the line `IDLE` (found nothing to do). Default 1800. Any run that does work clears it. |
 | `PERIODIC` | Lines `<seconds> <name> <command>`: free scripts on a timer (watchers, health checks, the page). |
 | `APP_NAME`, `APP_ID` | Name and bundle id of the hidden clock app. |
 | `DASH_EXTRA` | Optional Python file with `CSS`, `business_card(now)` and `products_card(worklog_rows, now)` for your own page sections. |
@@ -201,6 +202,9 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
 
 ## Changes
 
+- **1.5.0** (7 Dec 2026): no more empty work runs back to back. A run that finds nothing to do ends its reply with
+  `IDLE`; WORK runs of that job then wait `IDLE_BACKOFF` (30 min) instead of starting again every minute.
+  Event runs (urgent, owner comments) still start at once and clear the wait.
 - **1.4.1** (7 Dec 2026): clearer names in the live view: runs show their job ("Lead", "Build lane", "Inbox check";
   set your own with `JOB_LABEL_<job>` in team.conf), also after they finish (`run.sh` keeps run.json in `LOG_DIR/sessions`
   for 2 days); helpers show their team ("Sales", "SEO", "Maintenance") and their task under the circle; a desktop

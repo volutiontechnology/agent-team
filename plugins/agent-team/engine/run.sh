@@ -16,6 +16,10 @@ today=$(TZ="$TEAM_TZ" date +%F); runs="$L/runs-$today.txt"
 [ -f "$T/PAUSED" ] && { echo "$(now) | $job skipped: PAUSED" >> "$L/skipped.log"; exit 0; }
 
 work=0; case "$trigger" in WORK*) work=1; max="${MAXSEC_work:-2400}";; esac
+idle="$L/idle-$job"   # last run of this job found nothing to do: WORK runs of it wait IDLE_BACKOFF seconds
+if [ $work = 1 ] && [ -f "$idle" ] && [ $(( $(date +%s) - $(stat -f %m "$idle" 2>/dev/null || stat -c %Y "$idle") )) -lt "${IDLE_BACKOFF:-1800}" ]; then
+  exit 0
+fi
 urgent=0; printf '%s' "$trigger" | grep -qE "${URGENT_PATTERN:-URGENT|PROBLEM|OUTAGE}" && urgent=1
 cap=$(cat "$T/RUN_CAP" 2>/dev/null || echo 20); hard=$(( cap * 3 / 2 ))
 caprx=" ($(echo "${CAP_JOBS:-lead morning}" | tr ' ' '|')) "
@@ -51,6 +55,8 @@ find "$L/sessions" -name '*.json' -mtime +2 -delete 2>/dev/null
 cd "$WORK_DIR" && timeout "$max" claude -p "$prompt" --model "$model" --permission-mode bypassPermissions \
   --session-id "$sid" --output-format text > "$log" 2>&1 < /dev/null
 rc=$?
+# A run that started no task ends its reply with the line IDLE; any other run clears the backoff.
+if [ $rc -eq 0 ] && tail -n 3 "$log" | grep -qx '[[:space:]*`]*IDLE[[:space:]*`.]*'; then touch "$idle"; else rm -f "$idle"; fi
 [ $rc -ne 0 ] && echo "PROBLEM: team run '$job' failed (exit $rc), log $(basename "$log")" >> "$L/pending.txt"
 find "$L" -name '*.log' -mtime +14 -delete 2>/dev/null; find "$L" -name 'pending-taken-*' -mtime +7 -delete 2>/dev/null
 exit $rc

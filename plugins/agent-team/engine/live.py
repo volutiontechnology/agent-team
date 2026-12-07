@@ -12,6 +12,15 @@ Commands are never shown, only the short description a tool call carries, and lo
 import datetime as dt, glob, json, os, re, sys, time
 from urllib.parse import urlparse
 
+if not os.environ.get("LOG_DIR"):   # run by hand: load team.conf through env.sh (for run names)
+    import subprocess
+    _out = subprocess.run(["bash", "-c", f'. "{os.path.dirname(os.path.abspath(__file__))}/env.sh" >/dev/null 2>&1 && env -0'],
+                          capture_output=True, text=True).stdout
+    for _item in _out.split("\0"):
+        _k, _, _v = _item.partition("=")
+        if _k and _k.isidentifier():
+            os.environ.setdefault(_k, _v)
+
 PROJ = os.path.expanduser("~/.claude/projects")
 ACTIVE = float(os.environ.get("ACTIVE_MIN", "3")) * 60
 L = os.environ.get("LOG_DIR", "")

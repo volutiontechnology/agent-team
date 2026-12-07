@@ -327,7 +327,7 @@ h3{{font-size:15px;margin:10px 0 4px}}h3 small{{color:var(--mut);font-weight:400
 .kpi b{{display:block;font-size:24px}}.kpi span{{font-size:12px;color:var(--mut)}}.kpi.alert b{{color:#e63946}}
 @media (max-width:480px){{.kpis{{grid-template-columns:repeat(2,1fr)}}}}
 ul{{margin:4px 0;padding-left:18px}}li{{margin:3px 0}}p{{margin:4px 0}}a{{color:#3b82f6;text-decoration:none}}
-.muted{{color:var(--mut)}}.t{{color:var(--mut);font-variant-numeric:tabular-nums}}code{{font-size:13px}}
+.muted{{color:var(--mut)}}.t{{color:var(--mut);font-variant-numeric:tabular-nums}}code{{font-size:13px;overflow-wrap:anywhere;word-break:break-word}}td,li,p,summary{{overflow-wrap:anywhere}}svg{{max-width:100%}}
 i{{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}}
 .chart{{display:flex;gap:8px;align-items:flex-end;height:150px}}.bar{{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}}
 .col{{flex:1;width:100%;max-width:44px;display:flex;flex-direction:column-reverse;border-radius:6px;overflow:hidden;background:var(--line)}}

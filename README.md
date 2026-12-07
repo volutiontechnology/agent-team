@@ -202,6 +202,8 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
 
 ## Changes
 
+- **1.5.1** (7 Dec 2026): progress page fits phone screens: long paths and commands wrap instead of
+  making the page scroll sideways.
 - **1.5.0** (7 Dec 2026): no more empty work runs back to back. A run that finds nothing to do ends its reply with
   `IDLE`; WORK runs of that job then wait `IDLE_BACKOFF` (30 min) instead of starting again every minute.
   Event runs (urgent, owner comments) still start at once and clear the wait.

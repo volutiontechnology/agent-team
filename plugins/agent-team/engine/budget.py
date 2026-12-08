@@ -133,7 +133,8 @@ def state():
             "rate_per_hour": round(rate * 100, 3), "projected": round(projected * 100, 1),
             "limit": round(limit * 100, 1), "hours_left": round(hours_left, 1),
             "used_units": round(used), "capacity_units": cap,
-            "resets": dt.datetime.fromtimestamp(end, TZ).strftime("%a %d %b %H:%M")}
+            "resets": dt.datetime.fromtimestamp(end, TZ).strftime("%a %d %b %H:%M"),
+            "calibrated": c.get("calibrated", "")}
 
 
 def RATE_TXT(s):

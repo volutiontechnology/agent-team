@@ -182,7 +182,23 @@ def budget_card(b):
     mode = "Working non-stop" if b["ok"] else "Waiting: the week is ahead of pace"
     return (f'<div class="card"><h2>Weekly Claude pool</h2><div class="meter"><div style="width:{min(b["pct"],100)}%;background:{col}"></div>'
             f'<span class="mark" style="left:{min(b["pace"],100)}%"></span></div>'
-            f'<p><b>{b["pct"]}%</b> used · pace line {b["pace"]}% · <b style="color:{col}">{mode}</b> · resets {e(b["resets"])}</p></div>')
+            f'<p><b>{b["pct"]}%</b> used · pace line {b["pace"]}% · <b style="color:{col}">{mode}</b> · resets {e(b["resets"])}</p>'
+            f'{calib_note(b.get("calibrated", ""))}</div>')
+
+
+def calib_note(cal):
+    """The percent is an estimate from this machine's session logs, scaled to the app's real number at the last
+    calibration (budget.py calibrate <app %>). Use elsewhere (phone, web, other machines) is not in the logs, so it
+    drifts: say when it was last matched and flag it after a day."""
+    try:
+        t = dt.datetime.strptime(cal.split(" at ")[0], "%Y-%m-%dT%H:%MZ").replace(tzinfo=dt.timezone.utc)
+        age = (dt.datetime.now(dt.timezone.utc) - t).total_seconds() / 3600
+        when = t.astimezone().strftime("%d %b %H:%M")
+        at = cal.split(" at ")[1] if " at " in cal else "?"
+        warn = ' <b style="color:#e9a23b">old: may be off, match it to the app again</b>' if age > 24 else ""
+        return f'<p class="muted small">Estimate from this Mac\'s logs, last matched to the app\'s weekly number {when} ({at}).{warn}</p>'
+    except Exception:
+        return '<p class="muted small">Estimate from this Mac\'s logs; not yet matched to the app\'s weekly number.</p>'
 
 
 SHORT = {"Maintenance": "Maint.", "Buyer reply": "Buyer"}

@@ -398,7 +398,7 @@ table{{width:100%;border-collapse:collapse;font-size:14px}}td{{padding:5px 4px;b
 <div class="card"><h2>Needs you</h2>{ask_lst(mine, "Nothing. The team is not waiting on you.")}</div>
 {dash_extra.business_card(now)}
 {dash_extra.products_card(wl14, now)}
-<div class="card"><h2>Done today</h2>{done_html}</div>
+<details class="card more" id="done-today"><summary><h2>Done today · {len(done_today)} tasks</h2></summary>{done_html}</details>
 <div class="card"><h2>Tasks done, last 7 days</h2><div class="chart">{"".join(bars)}</div><div class="legend">{legend}</div></div>
 {budget_card(bud)}
 <details class="card more"><summary><h2>More: lead report, open tasks, deadlines, runs</h2></summary>
@@ -407,7 +407,13 @@ table{{width:100%;border-collapse:collapse;font-size:14px}}td{{padding:5px 4px;b
 <h3>Coming up</h3><ul>{dl}</ul>
 <h3>Runs today</h3><table>{run_rows}</table></details>
 <footer>Pause the team: <code>touch {e(TD)}/PAUSED</code> · agent-team</footer>
-</main></body></html>"""
+</main><script>
+/* the page reloads itself: keep a section the reader opened open (this tab only); default stays collapsed */
+document.querySelectorAll("details.card[id]").forEach(function(d){{
+  if (sessionStorage.getItem("open-" + d.id) === "1") d.open = true;
+  d.addEventListener("toggle", function(){{ sessionStorage.setItem("open-" + d.id, d.open ? "1" : "0"); }});
+}});
+</script></body></html>"""
 
 
 def main():

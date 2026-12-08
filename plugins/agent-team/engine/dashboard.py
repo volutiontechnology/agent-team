@@ -84,6 +84,33 @@ def worklog(days=7):
     return rows
 
 
+ASK_RE = re.compile(r"(?im)^[\s>*_-]*needs you:[\s*_]*(.+?)[\s*_]*(?:<!--.*)?$")
+
+
+def owner_asks():
+    """{issue number: the action the owner must take}. The team writes it as a line 'Needs you: <one action>' in the
+    issue body or a comment; the newest such line wins. Issues without one show their title, marked so the team
+    writes the line (the title says what the task is, not what the owner has to do)."""
+    try:
+        out = subprocess.run(["gh", "issue", "list", "-R", REPO, "--state", "open", "-l", OWNER, "--limit", "50",
+                              "--json", "number,body,comments"], capture_output=True, text=True, timeout=60)
+        asks = {}
+        for i in json.loads(out.stdout):
+            texts = [i.get("body") or ""] + [c.get("body") or "" for c in i.get("comments") or []]
+            for t in reversed(texts):
+                m = ASK_RE.findall(t)
+                if m:
+                    asks[i["number"]] = m[-1].strip()[:200]
+                    break
+        json.dump(asks, open(os.path.join(L, "dashboard-asks.json"), "w"))
+        return asks
+    except Exception:
+        try:
+            return {int(k): v for k, v in json.load(open(os.path.join(L, "dashboard-asks.json"))).items()}
+        except Exception:
+            return {}
+
+
 def issues():
     try:
         out = subprocess.run(["gh", "issue", "list", "-R", REPO, "--state", "open", "--limit", "200",
@@ -312,6 +339,19 @@ def build():
     def lst(items, empty):
         return "<ul>" + "".join(f"<li>{issue_link(i['number'], i['title'])}</li>" for i in items) + "</ul>" if items else f'<p class="muted">{empty}</p>'
 
+    asks = owner_asks() if mine else {}
+
+    def ask_lst(items, empty):
+        if not items:
+            return f'<p class="muted">{empty}</p>'
+        li = []
+        for i in items:
+            a = asks.get(i["number"])
+            link = f'<a href="https://github.com/{REPO}/issues/{i["number"]}">#{i["number"]}</a>'
+            li.append(f"<li><b>{e(a)}</b> <small class=\"muted\">{link}</small></li>" if a else
+                      f'<li>{issue_link(i["number"], i["title"])} <small class="muted">(no "Needs you:" line yet)</small></li>')
+        return "<ul>" + "".join(li) + "</ul>"
+
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <meta http-equiv="refresh" content="{ENV("DASH_REFRESH", "300")}"><title>{e(ENV("TEAM_NAME", "Agent team"))}</title><style>
@@ -355,7 +395,7 @@ table{{width:100%;border-collapse:collapse;font-size:14px}}td{{padding:5px 4px;b
 <div class="kpi"><b>{len(done_today)}</b><span>tasks done today</span></div>
 <div class="kpi"><b>{len(wl)}</b><span>done in 7 days</span></div>
 <div class="kpi"><b>{used}/{cap}</b><span>runs today</span></div></div>
-<div class="card"><h2>Needs you</h2>{lst(mine, "Nothing. The team is not waiting on you.")}</div>
+<div class="card"><h2>Needs you</h2>{ask_lst(mine, "Nothing. The team is not waiting on you.")}</div>
 {dash_extra.business_card(now)}
 {dash_extra.products_card(wl14, now)}
 <div class="card"><h2>Done today</h2>{done_html}</div>

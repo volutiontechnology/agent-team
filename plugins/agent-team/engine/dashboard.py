@@ -84,7 +84,9 @@ def worklog(days=7):
     return rows
 
 
-ASK_RE = re.compile(r"(?im)^[\s>*_-]*needs you:[\s*_]*(.+?)[\s*_]*(?:<!--.*)?$")
+ASK_RE = re.compile(r"(?im)(?:^|[.!?)]\s+)[\s>*_-]*needs you:[\s*_]*(.+?)[\s*_]*(?:<!--.*)?$")
+# "Needs you: nothing" (or none / n/a / -) clears the item: the owner has nothing to do on that issue now.
+NOTHING_RE = re.compile(r"(?i)^(nothing|none|n/?a|-)\b")
 
 
 def owner_asks():
@@ -356,6 +358,7 @@ def build():
         return "<ul>" + "".join(f"<li>{issue_link(i['number'], i['title'])}</li>" for i in items) + "</ul>" if items else f'<p class="muted">{empty}</p>'
 
     asks = owner_asks() if mine else {}
+    mine = [i for i in mine if not NOTHING_RE.match(asks.get(i["number"], "x"))]
 
     def ask_lst(items, empty):
         if not items:

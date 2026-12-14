@@ -202,6 +202,8 @@ days), `skipped.log`, `pending.txt` (items for the next lead run), `tick.out`, `
 
 ## Changes
 
+- **1.5.3** (15 Dec 2026): the `research` agent runs on Opus (was Sonnet). Research picks decide what the
+  whole team works on, they run rarely, and a wrong pick costs far more than the model does.
 - **1.5.2** (7 Dec 2026): offline handling. A run that fails because the Claude API cannot be reached
   (no internet or DNS) makes the inbox check retry 5 minutes later instead of a full interval, and the first
   good run after the gap writes how long the team was offline to pending.txt, so the lead sees it.

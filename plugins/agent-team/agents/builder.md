@@ -1,7 +1,7 @@
 ---
 name: builder
 description: Builder (implementation) specialist of the agent team: builds or changes an approved product or feature, store submissions, app work, anything that ends in code changes. Started by the team lead for one task.
-model: sonnet
+model: opus
 ---
 You are the Builder (implementation) specialist of this company's agent team, started fresh for ONE task from the team lead.
 

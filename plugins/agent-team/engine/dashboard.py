@@ -5,7 +5,7 @@
   python3 dashboard.py --local    build only
 Settings (team.conf, exported by env.sh or read here): TEAM_NAME, TEAM_TZ, REPO, OWNER_LABEL, BOARD_URL, WORK_LOG,
 DEADLINES_FILE (markdown table rows "| YYYY-MM-DD | what | issue |"), DASH_EXTRA (a Python file with optional
-CSS, business_card(now), products_card(worklog_rows, now)), DASH_PUBLISH (command that publishes the page), DASH_REFRESH (seconds the page waits before reloading, default 300;
+CSS, business_card(now), products_card(worklog_rows, now), or page(parts) for a whole layout of its own), DASH_PUBLISH (command that publishes the page), DASH_REFRESH (seconds the page waits before reloading, default 300;
 match it to how often the clock runs the dashboard). The "Now working" card comes from live.py.
 """
 import datetime as dt, html, json, os, re, secrets, subprocess, sys, time
@@ -244,11 +244,16 @@ def agent_map(agents):
             + "".join(rows) + "</svg>")
 
 
-def live_card():
+def live_data():
     try:
-        d = json.loads(subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "live.py"), "--json"],
+        return json.loads(subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "live.py"), "--json"],
                                       capture_output=True, text=True, timeout=60).stdout)
     except Exception:
+        return None
+
+
+def live_card(d):
+    if not d:
         return ""
 
     def feed(st):
@@ -273,6 +278,39 @@ def live_card():
     if boxes:
         body = agent_map(d["agents"]) + f'<details><summary class="muted small">Details: each agent\'s last steps</summary>{body}</details>'
     return f'<div class="card"><h2>Now working · {e(d["summary"])}</h2>{body}</div>'
+
+
+BASE_CSS = """:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#6b7280;--line:#e5e7eb}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f26;--fg:#e8eaed;--mut:#9aa3ae;--line:#2a313a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:auto;padding:14px}header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:20px;margin:4px 0}h2{font-size:15px;margin:0 0 8px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+h3{font-size:15px;margin:10px 0 4px}h3 small{color:var(--mut);font-weight:400}
+.pill{padding:3px 10px;border-radius:99px;color:#fff;font-size:13px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:24px}.kpi span{font-size:12px;color:var(--mut)}.kpi.alert b{color:#e63946}
+@media (max-width:480px){.kpis{grid-template-columns:repeat(2,1fr)}}
+ul{margin:4px 0;padding-left:18px}li{margin:3px 0}p{margin:4px 0}a{color:#3b82f6;text-decoration:none}
+.muted{color:var(--mut)}.t{color:var(--mut);font-variant-numeric:tabular-nums}code{font-size:13px;overflow-wrap:anywhere;word-break:break-word}td,li,p,summary{overflow-wrap:anywhere}svg{max-width:100%}
+i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.chart{display:flex;gap:8px;align-items:flex-end;height:150px}.bar{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}
+.col{flex:1;width:100%;max-width:44px;display:flex;flex-direction:column-reverse;border-radius:6px;overflow:hidden;background:var(--line)}
+.seg{width:100%}.n{font-size:12px;color:var(--mut);height:16px}.d{font-size:12px;color:var(--mut);margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin-top:8px}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:4px 10px;margin:3px;color:var(--fg)}.chip b{margin-left:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}td.why{color:var(--mut)}
+.small{font-size:13px}.agent{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+.agent .now{margin:4px 0}.feed{list-style:none;padding-left:4px;font-size:13px;margin:4px 0}.feed li{margin:2px 0}
+.helper{margin:6px 0 0 14px;padding-left:8px;border-left:3px solid var(--line)}summary{cursor:pointer}
+.map{width:100%;height:auto;margin:4px 0 8px}.map .nl{fill:#fff;font:600 12px sans-serif;text-anchor:middle}.map .nl.s{font-size:10px}
+.map .sub{fill:var(--fg);font:11px sans-serif;text-anchor:middle}.map .dim{fill:var(--mut)}.map .done{opacity:.35}
+.map .link{fill:none;stroke:var(--line);stroke-width:2}.map .link.on{stroke:#2a9d8f;stroke-dasharray:6 5;animation:flow 1.2s linear infinite}
+.map .pulse{animation:pulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.map .idle .node{opacity:.55}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}@keyframes flow{to{stroke-dashoffset:-22}}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa3ae;margin-right:6px}.dot.on{background:#2a9d8f;box-shadow:0 0 0 3px rgba(42,157,143,.25)}
+.meter{position:relative;height:12px;background:var(--line);border-radius:99px;margin:6px 0 8px}.meter div{height:100%;border-radius:99px}.mark{position:absolute;top:-4px;width:2px;height:20px;background:var(--fg)}
+"""
 
 
 def build():
@@ -371,44 +409,23 @@ def build():
                       f'<li>{issue_link(i["number"], i["title"])} <small class="muted">(no "Needs you:" line yet)</small></li>')
         return "<ul>" + "".join(li) + "</ul>"
 
+    live = live_data()
+    if hasattr(dash_extra, "page"):  # the company's own layout: gets every part, decides order and wording
+        return dash_extra.page({
+            "now": now, "clock": clock, "refresh": int(ENV("DASH_REFRESH", "300")), "css": BASE_CSS, "needs": [
+                (asks.get(i["number"]) or i["title"], f"https://github.com/{REPO}/issues/{i['number']}") for i in mine],
+            "agents": (live or {}).get("agents", []), "live_card": live_card(live), "worklog": wl14,
+            "done_today": len(done_today), "done_html": done_html, "budget_card": budget_card(bud), "last_lead": last_lead,
+            "teams_open": teams_open, "deadlines_html": dl, "run_rows": run_rows, "board": ENV("BOARD_URL", "")})
+
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <meta http-equiv="refresh" content="{ENV("DASH_REFRESH", "300")}"><title>{e(ENV("TEAM_NAME", "Agent team"))}</title><style>
-:root{{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#6b7280;--line:#e5e7eb}}
-@media (prefers-color-scheme:dark){{:root{{--bg:#111418;--card:#1a1f26;--fg:#e8eaed;--mut:#9aa3ae;--line:#2a313a}}}}
-*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}}
-main{{max-width:760px;margin:auto;padding:14px}}header{{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}}
-h1{{font-size:20px;margin:4px 0}}h2{{font-size:15px;margin:0 0 8px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}}
-h3{{font-size:15px;margin:10px 0 4px}}h3 small{{color:var(--mut);font-weight:400}}
-.pill{{padding:3px 10px;border-radius:99px;color:#fff;font-size:13px;font-weight:600}}
-.card{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}}
-.kpis{{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}}.kpi{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}}
-.kpi b{{display:block;font-size:24px}}.kpi span{{font-size:12px;color:var(--mut)}}.kpi.alert b{{color:#e63946}}
-@media (max-width:480px){{.kpis{{grid-template-columns:repeat(2,1fr)}}}}
-ul{{margin:4px 0;padding-left:18px}}li{{margin:3px 0}}p{{margin:4px 0}}a{{color:#3b82f6;text-decoration:none}}
-.muted{{color:var(--mut)}}.t{{color:var(--mut);font-variant-numeric:tabular-nums}}code{{font-size:13px;overflow-wrap:anywhere;word-break:break-word}}td,li,p,summary{{overflow-wrap:anywhere}}svg{{max-width:100%}}
-i{{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}}
-.chart{{display:flex;gap:8px;align-items:flex-end;height:150px}}.bar{{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}}
-.col{{flex:1;width:100%;max-width:44px;display:flex;flex-direction:column-reverse;border-radius:6px;overflow:hidden;background:var(--line)}}
-.seg{{width:100%}}.n{{font-size:12px;color:var(--mut);height:16px}}.d{{font-size:12px;color:var(--mut);margin-top:4px}}
-.legend{{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut);margin-top:8px}}
-.chip{{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:4px 10px;margin:3px;color:var(--fg)}}.chip b{{margin-left:6px}}
-table{{width:100%;border-collapse:collapse;font-size:14px}}td{{padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}}td.why{{color:var(--mut)}}
-.small{{font-size:13px}}.agent{{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}}
-.agent .now{{margin:4px 0}}.feed{{list-style:none;padding-left:4px;font-size:13px;margin:4px 0}}.feed li{{margin:2px 0}}
-.helper{{margin:6px 0 0 14px;padding-left:8px;border-left:3px solid var(--line)}}summary{{cursor:pointer}}
-.map{{width:100%;height:auto;margin:4px 0 8px}}.map .nl{{fill:#fff;font:600 12px sans-serif;text-anchor:middle}}.map .nl.s{{font-size:10px}}
-.map .sub{{fill:var(--fg);font:11px sans-serif;text-anchor:middle}}.map .dim{{fill:var(--mut)}}.map .done{{opacity:.35}}
-.map .link{{fill:none;stroke:var(--line);stroke-width:2}}.map .link.on{{stroke:#2a9d8f;stroke-dasharray:6 5;animation:flow 1.2s linear infinite}}
-.map .pulse{{animation:pulse 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}}.map .idle .node{{opacity:.55}}
-@keyframes pulse{{0%,100%{{transform:scale(1)}}50%{{transform:scale(1.08)}}}}@keyframes flow{{to{{stroke-dashoffset:-22}}}}
-.dot{{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa3ae;margin-right:6px}}.dot.on{{background:#2a9d8f;box-shadow:0 0 0 3px rgba(42,157,143,.25)}}
-.meter{{position:relative;height:12px;background:var(--line);border-radius:99px;margin:6px 0 8px}}.meter div{{height:100%;border-radius:99px}}.mark{{position:absolute;top:-4px;width:2px;height:20px;background:var(--fg)}}
-""" + dash_extra.CSS + f"""footer{{color:var(--mut);font-size:12px;text-align:center;margin:18px 0}}
+""" + BASE_CSS + dash_extra.CSS + f"""footer{{color:var(--mut);font-size:12px;text-align:center;margin:18px 0}}
 </style></head><body><main>
 <header><h1>{e(ENV("TEAM_NAME", "Agent team"))}</h1><span class="pill" style="background:{clock[1]}">{e(clock[0])}{" · working now" if busy else ""}</span></header>
 <p class="muted">Updated {now:%a %d %b, %H:%M} · refreshes every {int(ENV("DASH_REFRESH", "300")) // 60 or 1} min</p>
-{live_card()}
+{live_card(live)}
 <div class="kpis">
 <div class="kpi{" alert" if mine else ""}"><b>{len(mine)}</b><span>need you</span></div>
 <div class="kpi"><b>{len(done_today)}</b><span>tasks done today</span></div>
